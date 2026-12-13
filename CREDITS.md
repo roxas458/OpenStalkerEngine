@@ -1,6 +1,6 @@
 # Upstream credits and licensing
 
-OpenXRay-Mobile is an independent, unofficial project maintained by roxas458. It is not affiliated with OpenXRay or GSC Game World. Upstream code is authored by its respective developers; linking to it does not transfer copyright.
+OpenStalkerEngine (formerly OpenXRay-Mobile) is an independent, unofficial project maintained by roxas458. It is not affiliated with OpenXRay or GSC Game World. Upstream code is authored by its respective developers; linking to it does not transfer copyright.
 
 - [OpenXRay/xray-16](https://github.com/OpenXRay/xray-16/tree/e973013044fd9afcfa4eb214a811988d14b71a0d) — Base engine; original X-Ray code subject to GSC terms; OpenXRay changes MIT.
 - [rolipayr15/OpenXray16-Android-Port](https://github.com/rolipayr15/OpenXray16-Android-Port/tree/f5d6b2b215e44dcbfa9d17fbb73e87fbd1828925) — Experimental Android/Vulkan baseline; original rights and upstream notices retained.

@@ -1,4 +1,4 @@
-"""Build the pinned native Android engine using its real Gradle/CMake graph."""
+"""Build the OSE overlay on the pinned native Android Gradle/CMake graph."""
 import argparse
 import os
 from pathlib import Path
@@ -50,12 +50,13 @@ def main():
     if missing:
         raise RuntimeError("Missing SDK components:\n" + "\n".join(missing))
     run(["powershell.exe", "-NoProfile", "-File", ENGINE / "misc/android/apply-submodule-patches.ps1"], ENGINE, env)
+    run([sys.executable, ROOT / "tools/prepare_android.py"])
     tasks = ["assembleDebug"] + (["lintDebug"] if args.lint else [])
     run(["cmd.exe", "/d", "/c", "android\\gradlew.bat", "-p", "android", *tasks], ENGINE, env)
     apk = ENGINE / "android/app/build/outputs/apk/debug/app-debug.apk"
     if not apk.is_file() or apk.stat().st_size == 0:
         raise RuntimeError("Gradle completed but expected APK is missing or empty")
-    print("Upstream development APK:", apk)
+    print("OSE-integrated development APK (upstream package identity):", apk)
 
 if __name__ == "__main__":
     try:
