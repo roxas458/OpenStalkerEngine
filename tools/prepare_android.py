@@ -14,6 +14,13 @@ ENGINE = ROOT / "engines" / "openxrdroid16"
 PIN = "f5d6b2b215e44dcbfa9d17fbb73e87fbd1828925"
 NATIVE = "android/app/src/main/cpp/"
 PATCHES = {
+    NATIVE + "AndroidVulkanBootstrap.cpp": [
+        ("#include \"AndroidVulkanBootstrap.hpp\"", "#include \"AndroidVulkanBootstrap.hpp\"\n#include \"ose_graphics.hpp\""),
+        ("byteCount != static_cast<std::size_t>(width) * height * 4 ||", "!ose::graphics::valid_rgba8(width, height, byteCount) ||"),
+        ("        texture.width = width;\n        texture.height = height;\n        return true;", "        texture.width = width;\n        texture.height = height;\n        const bool wasOver = oseTextureMemory.over_budget(ose::graphics::texture_warning_budget);\n        if (!oseTextureMemory.add(requirements.size))\n            __android_log_write(ANDROID_LOG_WARN, LogTag, \"OSE texture accounting overflow\");\n        else if (!wasOver && oseTextureMemory.over_budget(ose::graphics::texture_warning_budget))\n            __android_log_print(ANDROID_LOG_WARN, LogTag, \"OSE tracked Vulkan textures exceed 256 MiB: %llu bytes\", static_cast<unsigned long long>(oseTextureMemory.resident_bytes));\n        return true;"),
+        ("        uiTextures.clear();", "        if (oseTextureMemory.texture_count)\n            __android_log_print(ANDROID_LOG_INFO, LogTag, \"OSE Vulkan texture teardown: %llu bytes peak, %llu textures\", static_cast<unsigned long long>(oseTextureMemory.peak_bytes), static_cast<unsigned long long>(oseTextureMemory.texture_count));\n        oseTextureMemory.reset();\n        uiTextures.clear();"),
+        ("    std::vector<UiTexture> uiTextures;", "    ose::graphics::TextureMemory oseTextureMemory;\n    std::vector<UiTexture> uiTextures;"),
+    ],
     NATIVE + "android_main.cpp": [
         ('#include <SDL.h>', '#include <SDL.h>\n#include "ose_android_runtime.hpp"'),
         (
