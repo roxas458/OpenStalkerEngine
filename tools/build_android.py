@@ -56,7 +56,7 @@ def main():
         raise RuntimeError("Gradle completed but expected APK is missing or empty")
     libraries = verify_apk(apk)
     print("Validated ARM64 ELF headers:", ", ".join(libraries))
-    print("OSE-integrated development APK (upstream package identity):", apk)
+    print("OSE experimental APK:", apk)
 
 if __name__ == "__main__":
     try:

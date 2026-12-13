@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.23)
-project(OpenStalkerEngine VERSION 0.8.0 LANGUAGES CXX)
+project(OpenStalkerEngine VERSION 0.9.0 LANGUAGES CXX)
 add_subdirectory(mobile/common)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     if(NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")

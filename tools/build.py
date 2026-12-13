@@ -29,6 +29,8 @@ def main():
         parser.error("Android options require android target")
     args.config = args.config or "Release"
     source = ROOT if args.target == "host" else verify(by_id("openxray"))
+    if args.target == "desktop":
+        run([sys.executable, ROOT/"tools/prepare_desktop.py"])
     folder = ROOT/"build"/args.target/platform.system().lower()/platform.machine().lower()/args.config
     command = ["cmake","-S",source,"-B",folder,"-DCMAKE_BUILD_TYPE="+args.config]
     if args.generator:
@@ -41,7 +43,7 @@ def main():
         if args.target == "host":
             run(["ctest","--test-dir",folder,"-C",args.config,"--output-on-failure"])
         else:
-            print("Built upstream desktop baseline; not a unified OSE game release:",folder)
+            print("Built OSE-patched desktop baseline; not a unified OSE game release:",folder)
 
 if __name__ == "__main__":
     try:

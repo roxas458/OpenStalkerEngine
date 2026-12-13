@@ -14,6 +14,20 @@ ENGINE = ROOT / "engines" / "openxrdroid16"
 PIN = "f5d6b2b215e44dcbfa9d17fbb73e87fbd1828925"
 NATIVE = "android/app/src/main/cpp/"
 PATCHES = {
+    "android/app/build.gradle": [
+        ("applicationId 'org.openxray.android'", "applicationId 'org.openstalkerengine.android'"),
+        ("versionCode 8", "versionCode 900"),
+        ("versionName '0.8.0-alpha.1'", "versionName '0.9.0-experimental'"),
+    ],
+    "android/app/src/main/res/values/strings.xml": [
+        ("<string name=\"app_name\">OpenXRdroid16</string>", "<string name=\"app_name\">OpenStalkerEngine</string>"),
+        ("<string name=\"launcher_title\">OpenXRdroid16</string>", "<string name=\"launcher_title\">OpenStalkerEngine</string>"),
+        ("<string name=\"launcher_description\">Version: 0.8.0 alpha -- SoC/Clear Sky/Call of Pripyat + mods(Портирование в процессе, баги\\вылеты возможны (И скорее всего будут, простите). В случае вылета снимайте adb logcat и шлите мне в QMS (4pda: BardOwOeSaLo/r15)</string>", "<string name=\"launcher_description\">OSE 0.9.0 experimental — original game data required. Gameplay is not yet validated.</string>"),
+    ],
+    "android/app/src/main/AndroidManifest.xml": [
+        ("android:name=\".OpenXRayActivity\"", "android:name=\"org.openxray.android.OpenXRayActivity\""),
+        ("android:name=\".LauncherActivity\"", "android:name=\"org.openxray.android.LauncherActivity\""),
+    ],
     NATIVE + "AndroidVulkanBootstrap.cpp": [
         ("#include <vector>", "#include <vector>\n#include <utility>"),
         ("        for (const UiTexture& texture : uiTextures)\n            textures.push_back({texture.name, texture.width, texture.height, texture.pixels});", "        for (UiTexture& texture : uiTextures)\n            textures.push_back({std::move(texture.name), texture.width, texture.height, std::move(texture.pixels)});"),
