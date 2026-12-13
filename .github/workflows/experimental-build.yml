@@ -1,5 +1,6 @@
 name: OSE Alpha experimental build
 
+# Workflow changes retry Android only; manual dispatch builds all targets.
 # Ordinary source commits do not trigger this workflow.
 on:
   push:
@@ -12,6 +13,7 @@ permissions:
 
 jobs:
   host:
+    if: github.event_name == 'workflow_dispatch'
     name: Common C++ and Python tests
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -45,6 +47,7 @@ jobs:
         with:
           distribution: microsoft
           java-version: '17'
+      - uses: android-actions/setup-android@v3
       - name: Fetch pinned Android source
         run: git submodule update --init --recursive engines/openxrdroid16
       - name: Check and apply overlays
@@ -57,7 +60,13 @@ jobs:
       - name: Install pinned Android toolchain
         shell: bash
         run: |
-          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.1.2"
+          set -euo pipefail
+          mkdir -p diagnostics
+          command -v sdkmanager
+          sdkmanager --version
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.1.2" 2>&1 | tee diagnostics/android-sdk.log
+          test -f "$ANDROID_HOME/ndk/29.0.14206865/source.properties"
+          test -x "$ANDROID_HOME/cmake/4.1.2/bin/cmake"
       - name: Compile real native engine
         shell: bash
         run: |
@@ -90,6 +99,7 @@ jobs:
           if-no-files-found: warn
 
   windows:
+    if: github.event_name == 'workflow_dispatch'
     name: Windows x64 native engine
     runs-on: windows-2022
     timeout-minutes: 90
