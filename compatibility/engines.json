@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "engines": [
+    {
+      "id": "openxray",
+      "path": "engines/openxray",
+      "commit": "e973013044fd9afcfa4eb214a811988d14b71a0d",
+      "root": "src",
+      "role": "desktop-baseline",
+      "url": "https://github.com/OpenXRay/xray-16",
+      "license": "License.txt"
+    },
+    {
+      "id": "openxrdroid16",
+      "path": "engines/openxrdroid16",
+      "commit": "f5d6b2b215e44dcbfa9d17fbb73e87fbd1828925",
+      "root": "src",
+      "role": "android-baseline",
+      "url": "https://github.com/rolipayr15/OpenXray16-Android-Port",
+      "license": "License.txt"
+    },
+    {
+      "id": "ogsr2",
+      "path": "engines/ogsr2",
+      "commit": "fe9205c557dcb36eac284a7c60b340b434dfd0b9",
+      "root": "ogsr_engine",
+      "role": "donor-reference",
+      "url": "https://github.com/babasha/OGSR-2",
+      "license": "LICENSE.md"
+    },
+    {
+      "id": "ixray",
+      "path": "engines/ixray",
+      "commit": "f190aaf9a72cde0a093433d03c0930ba0431f7ce",
+      "root": "src",
+      "role": "donor-reference",
+      "url": "https://github.com/ixray-team/ixray-1.6-stcop",
+      "license": "LICENSE.md"
+    },
+    {
+      "id": "monolith",
+      "path": "engines/monolith",
+      "commit": "6082a14506f6f5459081165dd5744d2e3b3a75c3",
+      "root": "src",
+      "role": "donor-reference",
+      "url": "https://github.com/themrdemonized/xray-monolith",
+      "license": "License.txt"
+    },
+    {
+      "id": "advanced-xray",
+      "path": "engines/advanced-xray",
+      "commit": "823d7af77653d6ecd817d848ca5492dcab061558",
+      "root": "SourcesAXR",
+      "role": "donor-reference",
+      "url": "https://github.com/DanceManiac/Advanced-X-Ray-Public",
+      "license": "LICENSE.md"
+    }
+  ]
+}
