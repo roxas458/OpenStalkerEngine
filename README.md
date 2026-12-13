@@ -1,24 +1,23 @@
 # OpenXRay-Mobile
 
-An independent project aiming to bring the original S.T.A.L.K.E.R. trilogy and community-made modifications to Android and iOS through a unified native X-Ray platform, with mobile-optimized graphics, customizable touch controls, improved performance and mod compatibility.
+Independent native S.T.A.L.K.E.R. mobile engine project targeting Android and iOS, the original trilogy and community mods.
 
-**Development status:** 0.1.0 source integration foundation. No working mobile build or game compatibility is claimed yet. This repository pins upstream source trees as separate Git submodules; no upstream history is merged into the parent repository.
+**Development status: 0.2.0 — Native Cross-Platform Engine Integration.** Android build entry point uses the pinned experimental OpenXRdroid16 engine. iOS currently has a common library and Metal capability probe only. No verified APK, IPA or gameplay support is claimed.
 
-## Obtain the full upstream source trees
+## Getting started
 
 ```sh
-git clone --recurse-submodules https://github.com/roxas458/OpenXRay-Mobile.git
+git clone https://github.com/roxas458/OpenXRay-Mobile.git
 cd OpenXRay-Mobile
-git submodule status --recursive
+git submodule update --init --recursive engines/openxrdroid16
 ```
 
-For an existing checkout, run `git submodule update --init --recursive`.
+On Windows with Git, Python 3 and JDK 17:
 
-## Architecture direction
+```powershell
+py -3 tools/build_android.py --bootstrap
+```
 
-- Begin with the existing experimental Android ARM64/Vulkan port and validate a real build before adding more engines.
-- Keep X-Ray 1.0/1.6 and Monolith compatibility boundaries separate; do not merge incompatible engine or Lua APIs indiscriminately.
-- Add native iOS ARM64 support and a suitable rendering backend after a verified Android baseline.
-- Implement the shared launcher, game data import, mod profiles and touch UI once engine boot is validated.
+See [build and integration guide](docs/0.2.0-integration.md) for SDK versions, iOS configuration, tests and limitations. Other engine trees remain pinned for future compatibility work and can be fetched individually using git submodule update --init --recursive with the desired path.
 
-The supported titles and mods are targets, not verified compatibility. See [CREDITS.md](CREDITS.md) for attribution and licensing restrictions. Original game resources are not included.
+See [CREDITS.md](CREDITS.md) for original authors and licensing conditions. No original game assets are distributed. Independent and unofficial; not affiliated with OpenXRay or GSC Game World.
