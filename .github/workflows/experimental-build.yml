@@ -60,6 +60,7 @@ jobs:
           python tools/prepare_android.py --check
           pwsh -NoProfile -File engines/openxrdroid16/misc/android/apply-submodule-patches.ps1
           python tools/prepare_android.py
+          test -f engines/openxrdroid16/Externals/LuaJIT-proj/HostBuildTools/buildvm/CMakeLists.txt
       - name: Install pinned Android toolchain
         shell: bash
         run: |

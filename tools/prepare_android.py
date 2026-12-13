@@ -112,7 +112,7 @@ def atomic_write(path, data):
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write(data)
-        os.chmod(temporary, path.stat().st_mode & 0o777)
+        os.chmod(temporary, (path.stat().st_mode & 0o777) if path.exists() else 0o644)
         os.replace(temporary, path)
     finally:
         if os.path.exists(temporary):
@@ -141,8 +141,17 @@ def prepare(check_only=False):
             raise RuntimeError(f"Refusing to overwrite unrelated edits in {path}")
         data = expected.replace(b"\n", b"\r\n") if b"\r\n" in current_bytes else expected
         pending.append((target, data))
+    # The pinned Android tree is missing the native buildvm CMake project.
+    host_project = ENGINE / "Externals/LuaJIT-proj/HostBuildTools/buildvm/CMakeLists.txt"
+    host_expected = normalize((ROOT / "cmake/LuaJITBuildVM/CMakeLists.txt").read_bytes())
+    if host_project.exists():
+        if normalize(host_project.read_bytes()) != host_expected:
+            raise RuntimeError(f"Refusing unrelated host buildvm project: {host_project}")
+    else:
+        pending.append((host_project, host_expected))
     if not check_only:
         for path, data in pending:
+            path.parent.mkdir(parents=True, exist_ok=True)
             atomic_write(path, data)
     print(f"OSE overlay {'validated' if check_only else 'ready'}; {len(pending)} file(s) {'would change' if check_only else 'updated'}")
 
