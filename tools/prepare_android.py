@@ -22,6 +22,11 @@ PATCHES = {
         ("    std::vector<UiTexture> uiTextures;", "    ose::graphics::TextureMemory oseTextureMemory;\n    std::vector<UiTexture> uiTextures;"),
     ],
     NATIVE + "android_main.cpp": [
+        ("#include <SDL.h>", "#include \"ose_lua_probe.hpp\"\n#include <SDL.h>"),
+        ("    lua_close(state);\n\n    if (valueMatches && engineSymbolWorks)", "    const bool oseLuaWorks = ose::scripting::verify_lua51(state, false);\n    lua_close(state);\n    if (!oseLuaWorks)\n        __android_log_write(ANDROID_LOG_ERROR, LogTag, \"OSE Lua 5.1 compatibility fixture failed\");\n\n    if (valueMatches && engineSymbolWorks && oseLuaWorks)"),
+        ("    return valueMatches && engineSymbolWorks;", "    return valueMatches && engineSymbolWorks && oseLuaWorks;"),
+        ("        !systemConfig.line_exist(\"alife\", \"time_factor\"))", "        !systemConfig.line_exist(\"alife\", \"time_factor\") ||\n        !systemConfig.line_exist(\"alife\", \"start_game_callback\"))"),
+        ("    IReader* gameReader = FS.r_open(gamePath);", "    const char* oseStartCallback = systemConfig.r_string(\"alife\", \"start_game_callback\");\n    if (!oseStartCallback || !oseStartCallback[0])\n    {\n        __android_log_write(ANDROID_LOG_ERROR, LogTag, \"OSE campaign preflight: empty A-Life start callback\");\n        return false;\n    }\n\n    IReader* gameReader = FS.r_open(gamePath);"),
         ("#include <SDL.h>", "#include \"ose_resources.hpp\"\n#include \"ose_loose_import.hpp\"\n#include <SDL.h>"),
         ("            if (entry.name.empty())\n                continue;", "            if (!ose::resources::valid_component(entry.name))\n                return false;"),
         ("    if (layout.gameRoot.empty())\n    {", "    if (bestFsgame.empty())\n    {"),
@@ -42,6 +47,12 @@ PATCHES = {
             "            });",
         ),
     ],
+    "src/xrScriptEngine/script_engine.cpp": [
+        ("        string_path gamedataPath;\n        string_path packagePath;\n\n        FS.update_path(gamedataPath, \"$game_data$\", \"?.script;\");\n        xr_sprintf(packagePath, \"package.path = package.path .. [[%s]]\", gamedataPath);\n\n        luaL_dostring(lua(), packagePath);", "        string_path gamedataPath;\n        FS.update_path(gamedataPath, \"$game_data$\", \"?.script\");\n        lua_State* state = lua();\n        const int stackTop = lua_gettop(state);\n        lua_getglobal(state, \"package\");\n        if (lua_istable(state, -1))\n        {\n            lua_getfield(state, -1, \"path\");\n            if (lua_type(state, -1) == LUA_TSTRING)\n            {\n                lua_pushliteral(state, \";\");\n                lua_pushstring(state, gamedataPath);\n                lua_concat(state, 3);\n                lua_setfield(state, -2, \"path\");\n            }\n        }\n        lua_settop(state, stackTop);"),
+    ],
+    "src/xrGame/alife_simulator.cpp": [
+        ("    const bool isNewGame = xr_strcmp(p.m_new_or_load, \"new\") != -1;", "    const bool isNewGame = xr_strcmp(p.m_new_or_load, \"new\") == 0;"),
+    ],
     NATIVE + "CMakeLists.txt": [
         ('add_library(main SHARED\n',
          'add_library(main SHARED\n'),
@@ -55,11 +66,14 @@ def git(*args):
 def normalize(data):
     return data.replace(b"\r\n", b"\n")
 
-def transform(path, original, previous=False):
+def transform(path, original, previous=None):
     text = original.decode("utf-8")
     patches = PATCHES[path]
-    if previous and path == NATIVE + "android_main.cpp":
-        patches = patches[7:]
+    if path == NATIVE + "android_main.cpp":
+        if previous == "0.5":
+            patches = patches[5:]
+        elif previous == "0.4":
+            patches = patches[12:]
     for anchor, replacement in patches:
         if text.count(anchor) != 1:
             raise RuntimeError(f"Unexpected upstream anchor in {path}")
@@ -93,8 +107,10 @@ def prepare(check_only=False):
         expected = transform(path, original)
         if current == expected:
             continue
-        previous = transform(path, original, previous=True) if path == NATIVE + "android_main.cpp" else original
-        if current != original and current != previous:
+        allowed = [original]
+        if path == NATIVE + "android_main.cpp":
+            allowed.extend(transform(path, original, previous=v) for v in ("0.5", "0.4"))
+        if current not in allowed:
             raise RuntimeError(f"Refusing to overwrite unrelated edits in {path}")
         data = expected.replace(b"\n", b"\r\n") if b"\r\n" in current_bytes else expected
         pending.append((target, data))
