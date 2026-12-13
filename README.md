@@ -2,7 +2,7 @@
 
 Independent cross-platform S.T.A.L.K.E.R. engine project targeting the original trilogy, community modifications, Android and iOS. Formerly OpenXRay-Mobile.
 
-**Development status: 0.4.0 — Unified Graphics & Rendering Architecture.** Android uses the pinned native Vulkan engine with OSE texture size validation and allocation diagnostics. iOS includes an offscreen Metal fixture, not a complete engine renderer. No verified APK, IPA or gameplay support is claimed.
+**Development status: 0.5.0 — Unified World & Game Resource Integration.** Android adds a bounded loose gamedata import overlay for the native engine VFS. iOS remains a common library and offscreen Metal fixture. Game builds and compatibility are not verified.
 
 ## Getting started
 
@@ -18,6 +18,6 @@ On Windows with Git, Python 3 and JDK 17:
 py -3 tools/build_android.py --bootstrap
 ```
 
-See [0.4.0 graphics guide](docs/0.4.0-graphics.md) and [0.3.0 integration guide](docs/0.3.0-integration.md) for SDK versions, local overlay, native runtime events and host checks. Other engine trees remain pinned compatibility references, not additional linked runtimes.
+See [0.5.0 resource guide](docs/0.5.0-resources.md), [0.4.0 graphics guide](docs/0.4.0-graphics.md) and [0.3.0 integration guide](docs/0.3.0-integration.md) for SDK versions, local overlay, native runtime events and host checks. Other engine trees remain pinned compatibility references, not additional linked runtimes.
 
 See [CREDITS.md](CREDITS.md) for original authors and licensing conditions. No original game assets are distributed. Independent and unofficial; not affiliated with OpenXRay or GSC Game World.

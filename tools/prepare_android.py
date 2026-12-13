@@ -22,6 +22,13 @@ PATCHES = {
         ("    std::vector<UiTexture> uiTextures;", "    ose::graphics::TextureMemory oseTextureMemory;\n    std::vector<UiTexture> uiTextures;"),
     ],
     NATIVE + "android_main.cpp": [
+        ("#include <SDL.h>", "#include \"ose_resources.hpp\"\n#include \"ose_loose_import.hpp\"\n#include <SDL.h>"),
+        ("            if (entry.name.empty())\n                continue;", "            if (!ose::resources::valid_component(entry.name))\n                return false;"),
+        ("    if (layout.gameRoot.empty())\n    {", "    if (bestFsgame.empty())\n    {"),
+        ("    GameLayout layout;\n    const bool gameDetected", "    std::sort(treeFiles.begin(), treeFiles.end(), [](const auto& a, const auto& b) { return a.path < b.path; });\n    GameLayout layout;\n    const bool gameDetected"),
+        ("    std::string fixtureConfig;\n    const std::string& fsgame = layout.fsgameContent.empty()", "    std::string fixtureConfig;\n    std::string fsgame = layout.fsgameContent.empty()"),
+        ("    if (!PrepareFilesystemFixture(appFilesPath, fsgame, fixtureConfig))", "    std::vector<ose::android::LooseFile> looseFiles;\n    if (!layout.archives.empty())\n        for (const auto& file : treeFiles)\n            if (!file.archive)\n                if (auto rel = ose::resources::loose_path(PathRelativeToRoot(file.path, layout.gameRoot)))\n                    looseFiles.push_back({file.path, std::move(*rel)});\n    if (!looseFiles.empty() && !ose::resources::redirect_game_data(fsgame))\n    {\n        __android_log_write(ANDROID_LOG_ERROR, LogTag, \"OSE loose import requires conventional gamedata alias\");\n        SDL_Quit();\n        return 21;\n    }\n    if (!PrepareFilesystemFixture(appFilesPath, fsgame, fixtureConfig))"),
+        ("    SafGameMirror archiveMirror;\n    archiveMirror.Initialize(fixtureRoot, layout);", "    ose::android::LooseImport looseImport;\n    if (!looseImport.stage(fixtureRoot, looseFiles, AndroidSafOpenFile))\n    {\n        __android_log_write(ANDROID_LOG_ERROR, LogTag, \"OSE loose resource import failed; check storage, layout and stale staging directory\");\n        SDL_Quit();\n        return 22;\n    }\n    __android_log_print(ANDROID_LOG_INFO, LogTag, \"OSE staged %zu loose files (%llu bytes)\", looseFiles.size(), static_cast<unsigned long long>(looseImport.bytes()));\n    SafGameMirror archiveMirror;\n    archiveMirror.Initialize(fixtureRoot, layout);"),
         ('#include <SDL.h>', '#include <SDL.h>\n#include "ose_android_runtime.hpp"'),
         (
             "        CApplication application(commandLine.c_str(), &xrGame, renderModules);\n"
@@ -48,9 +55,12 @@ def git(*args):
 def normalize(data):
     return data.replace(b"\r\n", b"\n")
 
-def transform(path, original):
+def transform(path, original, previous=False):
     text = original.decode("utf-8")
-    for anchor, replacement in PATCHES[path]:
+    patches = PATCHES[path]
+    if previous and path == NATIVE + "android_main.cpp":
+        patches = patches[7:]
+    for anchor, replacement in patches:
         if text.count(anchor) != 1:
             raise RuntimeError(f"Unexpected upstream anchor in {path}")
         text = text.replace(anchor, replacement, 1)
@@ -83,7 +93,8 @@ def prepare(check_only=False):
         expected = transform(path, original)
         if current == expected:
             continue
-        if current != original:
+        previous = transform(path, original, previous=True) if path == NATIVE + "android_main.cpp" else original
+        if current != original and current != previous:
             raise RuntimeError(f"Refusing to overwrite unrelated edits in {path}")
         data = expected.replace(b"\n", b"\r\n") if b"\r\n" in current_bytes else expected
         pending.append((target, data))
