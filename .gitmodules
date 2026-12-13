@@ -1,0 +1,23 @@
+[submodule "engines/openxray"]
+	path = engines/openxray
+	url = https://github.com/OpenXRay/xray-16.git
+
+[submodule "engines/openxrdroid16"]
+	path = engines/openxrdroid16
+	url = https://github.com/rolipayr15/OpenXray16-Android-Port.git
+
+[submodule "engines/ogsr2"]
+	path = engines/ogsr2
+	url = https://github.com/babasha/OGSR-2.git
+
+[submodule "engines/ixray"]
+	path = engines/ixray
+	url = https://github.com/ixray-team/ixray-1.6-stcop.git
+
+[submodule "engines/monolith"]
+	path = engines/monolith
+	url = https://github.com/themrdemonized/xray-monolith.git
+
+[submodule "engines/advanced-xray"]
+	path = engines/advanced-xray
+	url = https://github.com/DanceManiac/Advanced-X-Ray-Public.git
