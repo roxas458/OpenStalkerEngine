@@ -38,7 +38,7 @@ def main():
     if not any(token in java_version for token in ('version "17.', 'version "17"')):
         raise RuntimeError("Android build requires JDK 17")
     if args.bootstrap:
-        cmd = ["powershell.exe", "-NoProfile", "-File", ENGINE / "misc/android/bootstrap-sdk.ps1", "-SdkRoot", sdk]
+        cmd = ["pwsh", "-NoProfile", "-File", ENGINE / "misc/android/bootstrap-sdk.ps1", "-SdkRoot", sdk]
         if args.accept_licenses:
             cmd.append("-AcceptLicenses")
         run(cmd, ENGINE, env)
@@ -47,7 +47,7 @@ def main():
     missing = [str(p) for p in required if not p.is_file()]
     if missing:
         raise RuntimeError("Missing SDK components:\n" + "\n".join(missing))
-    run(["powershell.exe", "-NoProfile", "-File", ENGINE / "misc/android/apply-submodule-patches.ps1"], ENGINE, env)
+    run(["pwsh", "-NoProfile", "-File", ENGINE / "misc/android/apply-submodule-patches.ps1"], ENGINE, env)
     run([sys.executable, ROOT / "tools/prepare_android.py"])
     tasks = ["assembleDebug"] + (["lintDebug"] if args.lint else [])
     run(["cmd.exe", "/d", "/c", "android\\gradlew.bat", "-p", "android", *tasks], ENGINE, env)

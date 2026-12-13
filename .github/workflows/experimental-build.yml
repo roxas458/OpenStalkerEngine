@@ -1,0 +1,140 @@
+name: OSE Alpha experimental build
+
+# Ordinary source commits do not trigger this workflow.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/experimental-build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    name: Common C++ and Python tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure, compile and test
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p diagnostics
+          python -m compileall -q tools tests
+          python tools/build.py host --config Debug 2>&1 | tee diagnostics/host-build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ose-host-diagnostics
+          path: diagnostics/
+          if-no-files-found: warn
+
+  android:
+    name: Android ARM64 native debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '17'
+      - name: Fetch pinned Android source
+        run: git submodule update --init --recursive engines/openxrdroid16
+      - name: Check and apply overlays
+        shell: bash
+        run: |
+          python tools/engine_sources.py --engine openxrdroid16
+          python tools/prepare_android.py --check
+          pwsh -NoProfile -File engines/openxrdroid16/misc/android/apply-submodule-patches.ps1
+          python tools/prepare_android.py
+      - name: Install pinned Android toolchain
+        shell: bash
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.1.2"
+      - name: Compile real native engine
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p diagnostics
+          cd engines/openxrdroid16
+          bash android/gradlew -p android --no-daemon --stacktrace assembleDebug lintDebug 2>&1 | tee ../../diagnostics/android-build.log
+      - name: Verify native package and stage
+        shell: bash
+        run: |
+          apk=engines/openxrdroid16/android/app/build/outputs/apk/debug/app-debug.apk
+          python tools/verify_apk.py "$apk"
+          python tools/check_package_boundary.py "$apk"
+          mkdir -p output/android
+          cp "$apk" output/android/OpenStalkerEngine-1.0.0-alpha.1-arm64-debug.apk
+          cp CREDITS.md output/android/
+          cp engines/openxrdroid16/License.txt output/android/Upstream-License.txt
+          cp docs/1.0.0-alpha-validation.md output/android/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OSE-Android-ARM64-Alpha1
+          path: output/android/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ose-android-diagnostics
+          path: diagnostics/
+          if-no-files-found: warn
+
+  windows:
+    name: Windows x64 native engine
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: microsoft/setup-msbuild@v2
+      - uses: NuGet/setup-nuget@v2
+      - name: Fetch pinned desktop source
+        run: git submodule update --init --recursive engines/openxray
+      - name: Check and apply desktop overlay
+        run: |
+          python tools/prepare_desktop.py --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/prepare_desktop.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Restore and compile Visual Studio solution
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force diagnostics | Out-Null
+          nuget restore engines/openxray/src/engine.sln
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          msbuild engines/openxray/src/engine.sln /m /p:Configuration=Release /p:Platform=x64 /fl "/flp:logfile=diagnostics/windows-build.log;verbosity=normal"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify and stage engine binaries
+        shell: pwsh
+        run: |
+          $bin = 'engines/openxray/bin/x64/Release'
+          if (!(Test-Path "$bin/xrEngine.exe")) { throw "Expected engine executable missing" }
+          New-Item -ItemType Directory -Force output/windows/bin | Out-Null
+          Copy-Item "$bin/*.exe","$bin/*.dll" output/windows/bin/
+          Copy-Item engines/openxray/License.txt output/windows/Upstream-License.txt
+          Copy-Item CREDITS.md,docs/1.0.0-alpha-validation.md output/windows/
+          python tools/verify_windows.py output/windows/bin/xrEngine.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OSE-Windows-x64-Alpha1-engine-only
+          path: output/windows/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ose-windows-diagnostics
+          path: diagnostics/
+          if-no-files-found: warn

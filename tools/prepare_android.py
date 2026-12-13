@@ -16,13 +16,13 @@ NATIVE = "android/app/src/main/cpp/"
 PATCHES = {
     "android/app/build.gradle": [
         ("applicationId 'org.openxray.android'", "applicationId 'org.openstalkerengine.android'"),
-        ("versionCode 8", "versionCode 900"),
-        ("versionName '0.8.0-alpha.1'", "versionName '0.9.0-experimental'"),
+        ("versionCode 8", "versionCode 1000001"),
+        ("versionName '0.8.0-alpha.1'", "versionName '1.0.0-alpha.1'"),
     ],
     "android/app/src/main/res/values/strings.xml": [
         ("<string name=\"app_name\">OpenXRdroid16</string>", "<string name=\"app_name\">OpenStalkerEngine</string>"),
         ("<string name=\"launcher_title\">OpenXRdroid16</string>", "<string name=\"launcher_title\">OpenStalkerEngine</string>"),
-        ("<string name=\"launcher_description\">Version: 0.8.0 alpha -- SoC/Clear Sky/Call of Pripyat + mods(Портирование в процессе, баги\\вылеты возможны (И скорее всего будут, простите). В случае вылета снимайте adb logcat и шлите мне в QMS (4pda: BardOwOeSaLo/r15)</string>", "<string name=\"launcher_description\">OSE 0.9.0 experimental — original game data required. Gameplay is not yet validated.</string>"),
+        ("<string name=\"launcher_description\">Version: 0.8.0 alpha -- SoC/Clear Sky/Call of Pripyat + mods(Портирование в процессе, баги\\вылеты возможны (И скорее всего будут, простите). В случае вылета снимайте adb logcat и шлите мне в QMS (4pda: BardOwOeSaLo/r15)</string>", "<string name=\"launcher_description\">OSE 1.0.0 Alpha 1 — original game data required. Gameplay is not yet validated.</string>"),
     ],
     "android/app/src/main/AndroidManifest.xml": [
         ("android:name=\".OpenXRayActivity\"", "android:name=\"org.openxray.android.OpenXRayActivity\""),
@@ -88,6 +88,8 @@ def normalize(data):
 def transform(path, original, previous=None):
     text = original.decode("utf-8")
     patches = PATCHES[path]
+    if previous == "0.9" and path in ("android/app/build.gradle", "android/app/src/main/res/values/strings.xml"):
+        patches = [(a, b.replace("1000001", "900").replace("1.0.0-alpha.1", "0.9.0-experimental").replace("1.0.0 Alpha 1", "0.9.0 experimental")) for a, b in patches]
     if path == NATIVE + "AndroidVulkanBootstrap.cpp" and previous == "0.7":
         patches = patches[5:]
     if path == NATIVE + "android_main.cpp":
@@ -133,6 +135,8 @@ def prepare(check_only=False):
             allowed.extend(transform(path, original, previous=v) for v in ("0.5", "0.4"))
         if path == NATIVE + "AndroidVulkanBootstrap.cpp":
             allowed.append(transform(path, original, previous="0.7"))
+        if path in ("android/app/build.gradle", "android/app/src/main/res/values/strings.xml"):
+            allowed.append(transform(path, original, previous="0.9"))
         if current not in allowed:
             raise RuntimeError(f"Refusing to overwrite unrelated edits in {path}")
         data = expected.replace(b"\n", b"\r\n") if b"\r\n" in current_bytes else expected
