@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from engine_sources import by_id, verify
+from verify_apk import verify_apk
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "engines" / "openxrdroid16"
@@ -12,9 +14,6 @@ CMAKE = "4.1.2"
 
 def run(args, cwd=ROOT, env=None):
     subprocess.run([str(x) for x in args], cwd=cwd, env=env, check=True)
-
-def output(args, cwd=ROOT):
-    return subprocess.check_output(args, cwd=cwd, text=True).strip()
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -29,16 +28,15 @@ def main():
         parser.error("The pinned upstream bootstrap/build contract is currently Windows-only.")
     if not (ENGINE / "android" / "gradlew.bat").is_file():
         parser.error("Initialize engines/openxrdroid16 and its nested submodules first.")
-    entry = output(["git", "ls-files", "-s", "--", "engines/openxrdroid16"]).split()
-    if len(entry) < 3 or entry[0] != "160000":
-        raise RuntimeError("Missing pinned Android engine gitlink")
-    if output(["git", "rev-parse", "HEAD"], ENGINE) != entry[1]:
-        raise RuntimeError("Android engine checkout differs from the committed pin")
-    nested = output(["git", "submodule", "status", "--recursive"], ENGINE)
-    if any(line.startswith(("-", "+", "U")) for line in nested.splitlines()):
-        raise RuntimeError("Nested dependencies missing or at unexpected revisions")
+    verify(by_id("openxrdroid16"))
     sdk = args.sdk.resolve()
     env = dict(os.environ, ANDROID_SDK_ROOT=str(sdk), ANDROID_HOME=str(sdk))
+    java = Path(env.get("JAVA_HOME", "")) / "bin/java.exe"
+    if not env.get("JAVA_HOME") or not java.is_file():
+        raise RuntimeError("Set JAVA_HOME to an installed JDK 17 directory")
+    java_version = subprocess.check_output([str(java), "-version"], stderr=subprocess.STDOUT, text=True)
+    if not any(token in java_version for token in ('version "17.', 'version "17"')):
+        raise RuntimeError("Android build requires JDK 17")
     if args.bootstrap:
         cmd = ["powershell.exe", "-NoProfile", "-File", ENGINE / "misc/android/bootstrap-sdk.ps1", "-SdkRoot", sdk]
         if args.accept_licenses:
@@ -56,11 +54,13 @@ def main():
     apk = ENGINE / "android/app/build/outputs/apk/debug/app-debug.apk"
     if not apk.is_file() or apk.stat().st_size == 0:
         raise RuntimeError("Gradle completed but expected APK is missing or empty")
+    libraries = verify_apk(apk)
+    print("Validated ARM64 ELF headers:", ", ".join(libraries))
     print("OSE-integrated development APK (upstream package identity):", apk)
 
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
+    except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"Build failed: {exc}", file=sys.stderr)
         sys.exit(1)

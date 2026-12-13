@@ -15,6 +15,11 @@ PIN = "f5d6b2b215e44dcbfa9d17fbb73e87fbd1828925"
 NATIVE = "android/app/src/main/cpp/"
 PATCHES = {
     NATIVE + "AndroidVulkanBootstrap.cpp": [
+        ("#include <vector>", "#include <vector>\n#include <utility>"),
+        ("        for (const UiTexture& texture : uiTextures)\n            textures.push_back({texture.name, texture.width, texture.height, texture.pixels});", "        for (UiTexture& texture : uiTextures)\n            textures.push_back({std::move(texture.name), texture.width, texture.height, std::move(texture.pixels)});"),
+        ("        for (const WorldGpuMesh& mesh : worldMeshes)\n            meshes.push_back({mesh.alive, mesh.vertices, mesh.indices});", "        for (WorldGpuMesh& mesh : worldMeshes)\n            meshes.push_back({mesh.alive, std::move(mesh.vertices), std::move(mesh.indices)});"),
+        ("        uiTextures.push_back(uploaded);", "        uiTextures.push_back(std::move(uploaded));"),
+        ("        const std::size_t requiredBytes =\n            static_cast<std::size_t>(texture.width) * texture.height * 4;\n        if (byteCount != requiredBytes)", "        if (!ose::graphics::valid_rgba8(texture.width, texture.height, byteCount))"),
         ("#include \"AndroidVulkanBootstrap.hpp\"", "#include \"AndroidVulkanBootstrap.hpp\"\n#include \"ose_graphics.hpp\""),
         ("byteCount != static_cast<std::size_t>(width) * height * 4 ||", "!ose::graphics::valid_rgba8(width, height, byteCount) ||"),
         ("        texture.width = width;\n        texture.height = height;\n        return true;", "        texture.width = width;\n        texture.height = height;\n        const bool wasOver = oseTextureMemory.over_budget(ose::graphics::texture_warning_budget);\n        if (!oseTextureMemory.add(requirements.size))\n            __android_log_write(ANDROID_LOG_WARN, LogTag, \"OSE texture accounting overflow\");\n        else if (!wasOver && oseTextureMemory.over_budget(ose::graphics::texture_warning_budget))\n            __android_log_print(ANDROID_LOG_WARN, LogTag, \"OSE tracked Vulkan textures exceed 256 MiB: %llu bytes\", static_cast<unsigned long long>(oseTextureMemory.resident_bytes));\n        return true;"),
@@ -69,6 +74,8 @@ def normalize(data):
 def transform(path, original, previous=None):
     text = original.decode("utf-8")
     patches = PATCHES[path]
+    if path == NATIVE + "AndroidVulkanBootstrap.cpp" and previous == "0.7":
+        patches = patches[5:]
     if path == NATIVE + "android_main.cpp":
         if previous == "0.5":
             patches = patches[5:]
@@ -110,6 +117,8 @@ def prepare(check_only=False):
         allowed = [original]
         if path == NATIVE + "android_main.cpp":
             allowed.extend(transform(path, original, previous=v) for v in ("0.5", "0.4"))
+        if path == NATIVE + "AndroidVulkanBootstrap.cpp":
+            allowed.append(transform(path, original, previous="0.7"))
         if current not in allowed:
             raise RuntimeError(f"Refusing to overwrite unrelated edits in {path}")
         data = expected.replace(b"\n", b"\r\n") if b"\r\n" in current_bytes else expected

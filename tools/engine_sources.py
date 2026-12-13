@@ -12,6 +12,9 @@ ENGINES = json.loads((ROOT / "compatibility/engines.json").read_text(encoding="u
 def git(*args, cwd=ROOT):
     return subprocess.check_output(["git", "-C", str(cwd), *args], text=True).strip()
 
+def invalid_submodule_lines(status):
+    return [line for line in status.splitlines() if line.startswith(("-", "+", "U"))]
+
 def verify(engine):
     path = ROOT / engine["path"]
     entry = git("ls-files", "-s", "--", engine["path"]).split()
@@ -23,7 +26,8 @@ def verify(engine):
         raise RuntimeError(f"Checkout mismatch: {engine['id']}")
     if not (path / engine["root"]).is_dir() or not (path / engine["license"]).is_file():
         raise RuntimeError(f"Missing source root or license: {engine['id']}")
-    if any(line.startswith(("-", "+", "U")) for line in git("submodule", "status", "--recursive", cwd=path).splitlines()):
+    status = subprocess.check_output(["git", "-C", str(path), "submodule", "status", "--recursive"], text=True)
+    if invalid_submodule_lines(status):
         raise RuntimeError(f"Nested revision mismatch: {engine['id']}")
     return path
 
