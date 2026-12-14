@@ -77,7 +77,16 @@ jobs:
           set -o pipefail
           mkdir -p diagnostics
           cd engines/openxrdroid16
-          bash android/gradlew -p android --no-daemon --stacktrace assembleDebug lintDebug 2>&1 | tee ../../diagnostics/android-build.log
+          # Keep the complete Gradle log in the artifact, not repeated in Actions output.
+          status=0
+          bash android/gradlew -p android --no-daemon --stacktrace assembleDebug lintDebug > ../../diagnostics/android-build.log 2>&1 || status=$?
+          if [ "$status" -ne 0 ]; then
+            grep -E 'fatal error:|error:|FAILED:|undefined reference|CMake Error|FAILURE:|What went wrong' ../../diagnostics/android-build.log | cut -c1-1800 | head -n 100 || true
+            tail -n 40 ../../diagnostics/android-build.log | cut -c1-1800
+          else
+            tail -n 30 ../../diagnostics/android-build.log
+          fi
+          exit "$status"
       - name: Verify native package and stage
         shell: bash
         run: |

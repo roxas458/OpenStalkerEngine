@@ -14,6 +14,14 @@ ENGINE = ROOT / "engines" / "openxrdroid16"
 PIN = "f5d6b2b215e44dcbfa9d17fbb73e87fbd1828925"
 NATIVE = "android/app/src/main/cpp/"
 PATCHES = {
+    NATIVE + "AndroidVulkanRenderDevice.cpp": [
+        ("float MaximumTransformScale(const Fmatrix& transform)\n", "void OSECopyWorldRotation(const Fmatrix& transform, float (&rotation)[9])\n{\n    rotation[0] = transform._11;\n    rotation[1] = transform._12;\n    rotation[2] = transform._13;\n    rotation[3] = transform._21;\n    rotation[4] = transform._22;\n    rotation[5] = transform._23;\n    rotation[6] = transform._31;\n    rotation[7] = transform._32;\n    rotation[8] = transform._33;\n}\n\nfloat MaximumTransformScale(const Fmatrix& transform)\n"),
+        ("                levelDraws.push_back(draw);", "                OSECopyWorldRotation(draw.transform, draw.worldRotation);\n                levelDraws.push_back(draw);"),
+        ("        dynamicDraws.push_back(draw);", "        OSECopyWorldRotation(transform, draw.worldRotation);\n        dynamicDraws.push_back(draw);"),
+        ("                draw.vertexOffset, &worldViewProjection._11, draw.texture,", "                draw.vertexOffset, &worldViewProjection._11, draw.worldRotation, draw.texture,"),
+        ("                &Device.mFullTransform._11, model.texture, 0, 0, 0, 1.f, 8u | 16u);", "                &Device.mFullTransform._11, nullptr, model.texture, 0, 0, 0, 1.f, 8u | 16u);"),
+        ("            draw.worldViewProjection, draw.texture, 0, 0, 0, 1.f,", "            draw.worldViewProjection, draw.worldRotation, draw.texture, 0, 0, 0, 1.f,"),
+    ],
     "android/app/build.gradle": [
         ("applicationId 'org.openxray.android'", "applicationId 'org.openstalkerengine.android'"),
         ("versionCode 8", "versionCode 1000001"),

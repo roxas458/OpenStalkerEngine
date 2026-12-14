@@ -1,0 +1,5 @@
+# Android Vulkan submission signature fix
+
+Run 49150949551 reached native compilation after the BuildVM fix. The first failing translation unit was AndroidVulkanRenderDevice.cpp: three calls to SubmitWorldMesh omitted the worldRotation argument introduced in AndroidVulkanBootstrap.hpp. The pinned upstream already has 9-float rotation storage in LevelDraw and DynamicDraw. OSE now populates it from the model-to-world transform and passes it explicitly. Detail geometry is already generated in world coordinates, so it passes nullptr (the renderer's identity-rotation fallback). This preserves the existing shader contract and avoids silently using zero-initialized normal matrices. Lighting fidelity still needs device testing.
+
+The full Gradle output is preserved in the diagnostics artifact. Only a bounded error summary is printed to the Actions console, preventing duplicated multi-megabyte logs from obscuring compiler errors. No changes to the Windows engine, SDK pins or LuaJIT. Compilation remains unverified until the new run succeeds.
